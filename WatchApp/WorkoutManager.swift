@@ -13,6 +13,9 @@ final class WorkoutManager: NSObject, ObservableObject {
     @Published private(set) var heartRate: Double?
     @Published private(set) var activeEnergy: Double?
     @Published private(set) var lastSession: SessionMetadata?
+    @Published private(set) var pressurePoints: [PressurePoint] = []
+    /// Live estimate during the session. The phone redoes this from the full recording.
+    @Published private(set) var strokeCounts = StrokeCounts()
     @Published var errorMessage: String?
 
     private let healthStore = HKHealthStore()
@@ -20,6 +23,10 @@ final class WorkoutManager: NSObject, ObservableObject {
     private var builder: HKLiveWorkoutBuilder?
     private var recorder: SensorRecorder?
     private var averageHeartRate: Double?
+    private var maxHeartRate: Double?
+    /// Every heart rate reading of the session, one row per sample.
+    private var heartRateWriter: CSVWriter?
+    private var lastHeartRateDate: Date?
     private var pending: (id: UUID, indoor: Bool, profile: PlayerProfile?, placement: WatchPlacement)?
 
     func start(indoor: Bool, profile: PlayerProfile?, placement: WatchPlacement) async {
@@ -29,6 +36,10 @@ final class WorkoutManager: NSObject, ObservableObject {
         heartRate = nil
         activeEnergy = nil
         averageHeartRate = nil
+        maxHeartRate = nil
+        lastHeartRateDate = nil
+        pressurePoints = []
+        strokeCounts = StrokeCounts()
 
         let id = UUID()
         do {
@@ -44,7 +55,16 @@ final class WorkoutManager: NSObject, ObservableObject {
             session.delegate = self
             builder.delegate = self
 
-            recorder = try SensorRecorder(directory: SessionFiles.directory(for: id))
+            let recorder = try SensorRecorder(directory: SessionFiles.directory(for: id))
+            let counter = LiveStrokeCounter(profile: profile, placement: placement) { [weak self] stroke in
+                self?.strokeCounts.add(stroke.kind)
+            }
+            recorder.onMotion = { counter.add($0) }
+            self.recorder = recorder
+            heartRateWriter = try CSVWriter(
+                url: recorder.directory.appendingPathComponent(SessionFiles.heartRate),
+                header: SessionFiles.heartRateHeader
+            )
             pending = (id, indoor, profile, placement)
             workoutSession = session
             self.builder = builder
@@ -61,6 +81,12 @@ final class WorkoutManager: NSObject, ObservableObject {
             try? FileManager.default.removeItem(at: SessionFiles.directory(for: id))
             reset()
         }
+    }
+
+    /// Flags the point about to be played, so the phone can show heart rate against it.
+    func markPressurePoint(_ kind: PressurePoint.Kind, at date: Date = Date()) {
+        guard state == .running else { return }
+        pressurePoints.append(PressurePoint(kind: kind, date: date))
     }
 
     func end() {
@@ -81,6 +107,8 @@ final class WorkoutManager: NSObject, ObservableObject {
             return
         }
         let summary = await recorder.stop()
+        heartRateWriter?.close()
+        heartRateWriter = nil
 
         do {
             try await builder?.endCollection(at: endDate)
@@ -104,10 +132,12 @@ final class WorkoutManager: NSObject, ObservableObject {
             accelerometerSamples: summary.accelerometerSamples,
             deviceMotionSamples: summary.deviceMotionSamples,
             averageHeartRate: averageHeartRate,
+            maxHeartRate: maxHeartRate,
             activeEnergyKcal: activeEnergy,
+            pressurePoints: pressurePoints,
             watchModel: Self.hardwareModel,
             watchOSVersion: device.systemVersion,
-            files: summary.files + [SessionFiles.metadata]
+            files: summary.files + [SessionFiles.heartRate, SessionFiles.metadata]
         )
 
         do {
@@ -128,6 +158,8 @@ final class WorkoutManager: NSObject, ObservableObject {
         workoutSession = nil
         builder = nil
         recorder = nil
+        heartRateWriter?.close()
+        heartRateWriter = nil
         pending = nil
         startDate = nil
     }
@@ -175,12 +207,21 @@ extension WorkoutManager: HKLiveWorkoutBuilderDelegate {
         let bpm = HKUnit.count().unitDivided(by: .minute())
         let heartRateStats = workoutBuilder.statistics(for: HKQuantityType(.heartRate))
         let current = heartRateStats?.mostRecentQuantity()?.doubleValue(for: bpm)
+        let currentDate = heartRateStats?.mostRecentQuantityDateInterval()?.start
         let average = heartRateStats?.averageQuantity()?.doubleValue(for: bpm)
         let energy = workoutBuilder.statistics(for: HKQuantityType(.activeEnergyBurned))?
             .sumQuantity()?.doubleValue(for: .kilocalorie())
 
         Task { @MainActor in
-            if let current { self.heartRate = current }
+            if let current {
+                self.heartRate = current
+                self.maxHeartRate = max(self.maxHeartRate ?? 0, current)
+                // The builder reports the same latest sample until a new one arrives.
+                if let currentDate, currentDate != self.lastHeartRateDate {
+                    self.lastHeartRateDate = currentDate
+                    self.heartRateWriter?.appendRow(time: currentDate.timeIntervalSince1970, [current])
+                }
+            }
             if let average { self.averageHeartRate = average }
             if let energy { self.activeEnergy = energy }
         }

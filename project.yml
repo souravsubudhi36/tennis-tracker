@@ -2,7 +2,7 @@
 name: TennisTracker
 
 options:
-  bundleIdPrefix: com.souravk
+  bundleIdPrefix: com.souravsubudhi
   deploymentTarget:
     iOS: "17.0"
     watchOS: "10.0"
@@ -14,7 +14,7 @@ settings:
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
     # Set to your Apple Developer Team ID to run on real devices.
-    DEVELOPMENT_TEAM: ""
+    DEVELOPMENT_TEAM: FZMK4ZU5UG
     CODE_SIGN_STYLE: Automatic
 
 targets:
@@ -26,6 +26,9 @@ targets:
       - Shared
     dependencies:
       - target: TennisTrackerWatch
+    scheme:
+      testTargets:
+        - TennisTrackerTests
     info:
       path: iOSApp/Info.plist
       properties:
@@ -36,7 +39,7 @@ targets:
         LSSupportsOpeningDocumentsInPlace: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.souravk.tennistracker
+        PRODUCT_BUNDLE_IDENTIFIER: com.souravsubudhi.tennistracker
         TARGETED_DEVICE_FAMILY: "1"
 
   TennisTrackerWatch:
@@ -50,7 +53,7 @@ targets:
       properties:
         CFBundleDisplayName: TennisTracker
         WKApplication: true
-        WKCompanionAppBundleIdentifier: com.souravk.tennistracker
+        WKCompanionAppBundleIdentifier: com.souravsubudhi.tennistracker
         WKBackgroundModes: [workout-processing]
         NSHealthShareUsageDescription: TennisTracker reads your heart rate and active energy during tennis sessions.
         NSHealthUpdateUsageDescription: TennisTracker saves your tennis sessions as workouts in Apple Health.
@@ -62,4 +65,16 @@ targets:
         com.apple.developer.healthkit.access: []
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.souravk.tennistracker.watchkitapp
+        PRODUCT_BUNDLE_IDENTIFIER: com.souravsubudhi.tennistracker.watchkitapp
+
+  TennisTrackerTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests
+    dependencies:
+      - target: TennisTracker
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.souravsubudhi.tennistracker.tests
+        GENERATE_INFOPLIST_FILE: YES
