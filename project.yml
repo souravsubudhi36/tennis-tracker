@@ -29,6 +29,7 @@ targets:
     scheme:
       testTargets:
         - TennisTrackerTests
+        - TennisTrackerUITests
     info:
       path: iOSApp/Info.plist
       properties:
@@ -37,6 +38,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
+        NSPhotoLibraryAddUsageDescription: TennisTracker saves your session cards to Photos when you choose Save Image.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.souravsubudhi.tennistracker
@@ -78,3 +80,16 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.souravsubudhi.tennistracker.tests
         GENERATE_INFOPLIST_FILE: YES
+
+  TennisTrackerUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+    dependencies:
+      - target: TennisTracker
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.souravsubudhi.tennistracker.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: TennisTracker

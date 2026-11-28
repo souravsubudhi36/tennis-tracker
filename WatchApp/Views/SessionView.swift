@@ -8,29 +8,39 @@ struct SessionView: View {
     @State private var pressureTapDate: Date?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 6) {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 Text(elapsed(at: context.date))
-                    .font(.system(.title, design: .rounded).monospacedDigit())
-                    .foregroundStyle(.yellow)
+                    .font(.system(.title, weight: .heavy).width(.condensed).monospacedDigit())
+                    .foregroundStyle(Theme.ball)
             }
 
-            HStack {
+            HStack(spacing: 10) {
                 Label(workout.heartRate.map { "\(Int($0))" } ?? "--", systemImage: "heart.fill")
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Theme.heartRate)
+                    .accessibilityLabel(workout.heartRate.map { "Heart rate \(Int($0))" } ?? "Heart rate not yet measured")
                 Label(workout.activeEnergy.map { "\(Int($0))" } ?? "--", systemImage: "flame.fill")
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Theme.energy)
+                    .accessibilityLabel(workout.activeEnergy.map { "\(Int($0)) calories" } ?? "Calories not yet measured")
             }
-            .monospacedDigit()
+            .font(.system(.body, weight: .semibold).monospacedDigit())
 
-            HStack(spacing: 8) {
+            HStack(spacing: 4) {
                 ForEach([StrokeKind.forehand, .backhand, .serve]) { kind in
-                    Text("\(kind.shortLabel) \(workout.strokeCounts[kind])")
+                    VStack(spacing: 0) {
+                        Text("\(workout.strokeCounts[kind])")
+                            .font(.system(.title3, weight: .heavy).width(.condensed).monospacedDigit())
+                        Text(kind.shortLabel)
+                            .font(.system(.caption2, weight: .bold).width(.condensed))
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 3)
+                    .background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(workout.strokeCounts[kind]) \(kind.pluralLabel.lowercased())")
                 }
             }
-            .font(.system(.body, design: .rounded).bold().monospacedDigit())
-            .foregroundStyle(.green)
-            .accessibilityElement(children: .combine)
 
             Label(statusText, systemImage: "waveform")
                 .font(.footnote)
@@ -46,7 +56,7 @@ struct SessionView: View {
                         .labelStyle(.iconOnly)
                         .frame(maxWidth: .infinity)
                 }
-                .tint(.yellow)
+                .tint(Theme.ball)
                 .accessibilityLabel("Mark a big point")
 
                 Button(role: .destructive) {

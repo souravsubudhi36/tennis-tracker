@@ -3,8 +3,10 @@ import SwiftUI
 struct SessionDetailView: View {
     let entry: SessionStore.Entry
     @EnvironmentObject private var profileStore: ProfileStore
+    @EnvironmentObject private var sessionStore: SessionStore
     @State private var heartRate: HeartRateSeries?
     @State private var strokes: StrokeState = .loading
+    @State private var sharing = false
 
     private enum StrokeState {
         case loading
@@ -20,78 +22,29 @@ struct SessionDetailView: View {
 
     var body: some View {
         List {
-            Section("Session") {
-                LabeledContent("Duration", value: formatDuration(metadata.duration))
-                LabeledContent("Court", value: metadata.indoor ? "Indoor" : "Outdoor")
-                LabeledContent("Avg heart rate", value: metadata.averageHeartRate.map { "\(Int($0)) bpm" } ?? "–")
-                if let peak = metadata.maxHeartRate ?? heartRate?.peak {
-                    LabeledContent("Peak heart rate", value: "\(Int(peak)) bpm")
-                }
-                LabeledContent("Active energy", value: metadata.activeEnergyKcal.map { "\(Int($0)) kcal" } ?? "–")
-            }
+            summarySection
 
             strokeSection
 
             heartRateSection
 
-            Section("Player setup") {
+            Section {
                 if let profile = metadata.profile {
-                    LabeledContent("Plays with", value: "\(profile.playingHand.label) hand")
-                    LabeledContent("Backhand", value: profile.backhand.label)
+                    LabeledContent("Player", value: "\(profile.playingHand.label)-handed · \(profile.backhand.label) backhand")
                     QualityBadge(quality: profile.expectedQuality(with: metadata.placement))
                 } else {
                     Text("No profile was set when this was recorded.")
                         .foregroundStyle(.secondary)
                 }
-                LabeledContent("Watch wrist", value: metadata.placement.wrist.label)
-                LabeledContent("Digital Crown", value: metadata.placement.crown.label)
-            }
-
-            Section {
-                LabeledContent("Started at") {
-                    Text(metadata.startDate.formatted(
-                        .dateTime.hour().minute().second().secondFraction(.fractional(3))))
-                        .monospacedDigit()
-                }
-                LabeledContent("Unix start time") {
-                    Text(String(format: "%.3f", metadata.startDate.timeIntervalSince1970))
-                        .monospacedDigit()
-                        .textSelection(.enabled)
+                NavigationLink {
+                    RecordingDetailsView(entry: entry)
+                } label: {
+                    Label("Recording details and files", systemImage: "waveform.path.ecg")
                 }
             } header: {
-                Text("Video sync")
+                Text("Setup")
             } footer: {
-                Text("Every sample in the CSVs has a Unix timestamp (column t). Use the start time to line the recording up with a video of the session.")
-            }
-
-            Section("Recording") {
-                LabeledContent("Watch", value: "\(metadata.watchModel) · watchOS \(metadata.watchOSVersion)")
-                LabeledContent("Sensors", value: metadata.sensorSource == .batched ? "High-rate (batched)" : "Standard")
-                LabeledContent("Device motion", value: "\(metadata.deviceMotionSamples.formatted()) samples @ \(Int(metadata.deviceMotionHz)) Hz")
-                if let hz = metadata.accelerometerHz {
-                    LabeledContent("Accelerometer", value: "\(metadata.accelerometerSamples.formatted()) samples @ \(Int(hz)) Hz")
-                }
-            }
-
-            Section {
-                ForEach(entry.fileURLs, id: \.self) { url in
-                    ShareLink(item: url) {
-                        LabeledContent(url.lastPathComponent, value: fileSize(url))
-                    }
-                }
-                ForEach(entry.missingFiles, id: \.self) { name in
-                    LabeledContent(name, value: "Waiting for watch…")
-                        .foregroundStyle(.secondary)
-                }
-                if entry.fileURLs.count > 1 {
-                    ShareLink(items: entry.fileURLs) {
-                        Label("Export all files", systemImage: "square.and.arrow.up")
-                    }
-                }
-            } header: {
-                Text("Files")
-            } footer: {
-                Text("AirDrop these to your Mac to inspect or label them.")
+                Text("Watch on the \(metadata.placement.wrist.label.lowercased()) wrist. Recording details include the raw sensor files and the start time for lining up video.")
             }
         }
         .task(id: entry.receivedFiles) {
@@ -101,9 +54,65 @@ struct SessionDetailView: View {
         .task(id: entry.receivedFiles) {
             await analyzeStrokes()
         }
-        .navigationTitle(metadata.startDate.formatted(date: .abbreviated, time: .shortened))
+        .toolbar {
+            Button {
+                sharing = true
+            } label: {
+                Label("Share card", systemImage: "square.and.arrow.up")
+            }
+        }
+        .sheet(isPresented: $sharing) {
+            ShareCardSheet(data: SessionCardData(metadata: metadata, strokes: strokeAnalysis, heartRate: heartRate))
+        }
+        .navigationTitle("Session")
         .navigationBarTitleDisplayMode(.inline)
     }
+
+    private var summarySection: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(metadata.startDate.formatted(.dateTime.weekday(.wide)).uppercased())
+                        .font(Theme.caption(.subheadline))
+                        .tracking(1)
+                        .foregroundStyle(Theme.tint)
+                    Text(metadata.startDate.formatted(.dateTime.day().month(.wide)))
+                        .font(.system(.largeTitle, weight: .heavy).width(.condensed))
+                    Text("\(metadata.indoor ? "Indoor" : "Outdoor") court · \(metadata.startDate.formatted(date: .omitted, time: .shortened))")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 8)], spacing: 8) {
+                    StatTile(title: "Time", value: formatCompactDuration(metadata.duration),
+                             systemImage: "stopwatch.fill", color: Theme.tint)
+                    StatTile(title: "Shots", value: strokeAnalysis.map { "\($0.counts.total)" } ?? "–",
+                             systemImage: "tennisball.fill", color: Theme.tint)
+                    StatTile(title: "Avg heart rate", value: metadata.averageHeartRate.map { "\(Int($0))" } ?? "–",
+                             unit: "bpm", detail: peakHeartRate.map { "max \(Int($0))" },
+                             systemImage: "heart.fill", color: Theme.heartRate)
+                    StatTile(title: "Calories", value: metadata.activeEnergyKcal.map { "\(Int($0))" } ?? "–",
+                             unit: "kcal", systemImage: "flame.fill", color: Theme.energy)
+                }
+
+                Button {
+                    sharing = true
+                } label: {
+                    Label("Share session card", systemImage: "square.and.arrow.up")
+                        .font(.headline)
+                        .foregroundStyle(Theme.onTint)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+            }
+            .padding(.vertical, 8)
+        }
+    }
+
+    private var peakHeartRate: Double? { metadata.maxHeartRate ?? heartRate?.peak }
+
 
     @ViewBuilder
     private var strokeSection: some View {
@@ -126,6 +135,11 @@ struct SessionDetailView: View {
         } footer: {
             Text(strokeFooter)
         }
+    }
+
+    private var strokeAnalysis: StrokeAnalysis? {
+        if case .done(let analysis) = strokes { return analysis }
+        return nil
     }
 
     private var strokeFooter: String {
@@ -152,6 +166,8 @@ struct SessionDetailView: View {
         switch result {
         case .success(let analysis):
             strokes = .done(analysis)
+            // So the session list picks up the new shot total.
+            sessionStore.reload()
         case .failure(StrokeAnalysis.Failure.noMotionData):
             strokes = .waitingForMotion
         case .failure(let error):
@@ -189,10 +205,6 @@ struct SessionDetailView: View {
         }
     }
 
-    private func fileSize(_ url: URL) -> String {
-        let bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-        return ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
-    }
 }
 
 

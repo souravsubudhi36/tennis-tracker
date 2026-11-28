@@ -27,7 +27,8 @@ Strava for tennis: start a session on your Apple Watch, and we count your foreha
    - **Other:** fast enough to count, but the direction was unclear.
 
    The same detector runs live on the watch and on the iPhone after the session. The iPhone's count is the one that's kept, and it's redone whenever the detector changes.
-6. **Sync.** When the session ends, the watch sends its files to the phone with `transferFile`. This works in the background and retries until delivered, after which the watch deletes its copy.
+6. **Share card.** The share button on a session makes a 1080 × 1920 Story image with the shot totals, a heart rate line with big points, time and calories. Styles: Hard court, Clay, Grass, Night, and a transparent Sticker to put over your own photo in Instagram Stories.
+7. **Sync.** When the session ends, the watch sends its files to the phone with `transferFile`. This works in the background and retries until delivered, after which the watch deletes its copy.
 
 ## Setup
 
@@ -68,7 +69,11 @@ Run the unit tests with ⌘U in Xcode, or:
 xcodebuild test -project TennisTracker.xcodeproj -scheme TennisTracker -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-They cover the stroke detector with synthetic swings (both hands, every way of wearing the watch) and the motion CSV reader.
+They cover the stroke detector with synthetic swings (both hands, every way of wearing the watch) and the motion CSV reader. `ShareCardTests` renders every card style at 1080 × 1920; set `TEST_RUNNER_CARD_OUTPUT=/some/folder` to save the images.
+
+`ScreenshotTests` (UI test) opens the session list, a session and the share sheet, and saves screenshots when `TEST_RUNNER_SCREENSHOT_OUTPUT` is set. It needs at least one session in the simulator and skips otherwise. Add `TEST_RUNNER_SCREENSHOT_STYLE=dark` for dark mode.
+
+Colours and number styles live in `Shared/Theme.swift`; screens use those names rather than their own colour values.
 
 ## Collecting labeled data (to tune stroke detection)
 
@@ -84,6 +89,6 @@ Aim for sessions from several players, with both hands, both backhand styles, an
 
 1. ~~Watch recording plus export~~
 2. Rule-based stroke detection with a live counter on the watch and session totals on the iPhone (in progress: tune thresholds against filmed sessions)
-3. iPhone session stats and an Instagram Stories share card
+3. iPhone session stats and a share card (share card done)
 4. Labeling tool and a Core ML stroke classifier (adds serve and volley)
 5. Backend, social feed, Wear OS

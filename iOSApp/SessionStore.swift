@@ -6,6 +6,8 @@ final class SessionStore: ObservableObject {
         let metadata: SessionMetadata
         let directory: URL
         let receivedFiles: [String]
+        /// From strokes.json, once the session has been opened and analysed.
+        let strokeCounts: StrokeCounts?
 
         var id: UUID { metadata.id }
         var missingFiles: [String] { metadata.files.filter { !receivedFiles.contains($0) } }
@@ -29,9 +31,18 @@ final class SessionStore: ObservableObject {
             let files = ((try? fm.contentsOfDirectory(atPath: directory.path)) ?? [])
                 .filter { !$0.hasPrefix(".") }
                 .sorted()
-            return Entry(metadata: metadata, directory: directory, receivedFiles: files)
+            return Entry(metadata: metadata, directory: directory, receivedFiles: files,
+                         strokeCounts: Self.cachedStrokeCounts(in: directory))
         }
         .sorted { $0.metadata.startDate > $1.metadata.startDate }
+    }
+
+    private static func cachedStrokeCounts(in directory: URL) -> StrokeCounts? {
+        guard let data = try? Data(contentsOf: directory.appendingPathComponent(StrokeAnalysis.fileName)),
+              let analysis = try? JSONDecoder.tennis.decode(StrokeAnalysis.self, from: data),
+              analysis.detectorVersion == StrokeDetector.version
+        else { return nil }
+        return analysis.counts
     }
 
     func delete(_ entry: Entry) {
