@@ -7,9 +7,29 @@ enum SensorSource: String, Codable {
     case motionManager
 }
 
+/// A big point the player flagged on the watch, so heart rate can be read against it.
+struct PressurePoint: Codable, Hashable {
+    enum Kind: String, Codable, CaseIterable {
+        case breakPoint, setPoint, matchPoint
+
+        var label: String {
+            switch self {
+            case .breakPoint: "Break point"
+            case .setPoint: "Set point"
+            case .matchPoint: "Match point"
+            }
+        }
+    }
+
+    var kind: Kind
+    /// When the player tapped the button, just before the point was played.
+    var date: Date
+}
+
 /// Written by the watch as meta.json next to the CSV files of a session.
 struct SessionMetadata: Codable, Identifiable {
-    var schemaVersion = 1
+    /// 2: adds heart_rate.csv, maxHeartRate and pressurePoints.
+    var schemaVersion = 2
     let id: UUID
     var startDate: Date
     var endDate: Date
@@ -26,7 +46,10 @@ struct SessionMetadata: Codable, Identifiable {
     var deviceMotionSamples: Int
 
     var averageHeartRate: Double?
+    var maxHeartRate: Double?
     var activeEnergyKcal: Double?
+    /// nil in sessions recorded before schema 2.
+    var pressurePoints: [PressurePoint]?
 
     var watchModel: String
     var watchOSVersion: String
@@ -41,10 +64,12 @@ enum SessionFiles {
     static let metadata = "meta.json"
     static let accelerometer = "accel.csv"
     static let deviceMotion = "motion.csv"
+    static let heartRate = "heart_rate.csv"
     /// Watch only: marks a finished session whose files may be sent to the phone.
     static let readyMarker = ".ready"
 
     static let accelerometerHeader = "t,ax,ay,az"
+    static let heartRateHeader = "t,bpm"
     static let deviceMotionHeader = "t,user_ax,user_ay,user_az,grav_x,grav_y,grav_z,rot_x,rot_y,rot_z,q_w,q_x,q_y,q_z"
 
     static var rootDirectory: URL {

@@ -20,6 +20,9 @@ final class SensorRecorder: @unchecked Sendable {
 
     let directory: URL
     let source: SensorSource
+    /// Receives every device-motion sample as it's recorded, from one background task or queue at a
+    /// time. Set before `start()`.
+    var onMotion: (@Sendable (MotionSample) -> Void)?
 
     /// CMLogItem timestamps are seconds since boot; adding this converts them to Unix time.
     private let bootEpoch = Date().timeIntervalSince1970 - ProcessInfo.processInfo.systemUptime
@@ -58,6 +61,7 @@ final class SensorRecorder: @unchecked Sendable {
         started = true
         let bootEpoch = bootEpoch
         let motionWriter = motionWriter
+        let onMotion = onMotion
 
         switch source {
         case .batched:
@@ -81,7 +85,7 @@ final class SensorRecorder: @unchecked Sendable {
                 do {
                     for try await batch in manager.deviceMotionUpdates() {
                         for motion in batch {
-                            Self.write(motion, to: motionWriter, bootEpoch: bootEpoch)
+                            Self.write(motion, to: motionWriter, bootEpoch: bootEpoch, onMotion: onMotion)
                         }
                     }
                 } catch {
@@ -93,7 +97,7 @@ final class SensorRecorder: @unchecked Sendable {
             motionManager.deviceMotionUpdateInterval = 1 / Self.fallbackMotionHz
             motionManager.startDeviceMotionUpdates(using: .xArbitraryZVertical, to: motionQueue) { motion, _ in
                 guard let motion else { return }
-                Self.write(motion, to: motionWriter, bootEpoch: bootEpoch)
+                Self.write(motion, to: motionWriter, bootEpoch: bootEpoch, onMotion: onMotion)
             }
         }
     }
@@ -116,7 +120,10 @@ final class SensorRecorder: @unchecked Sendable {
             tasks = []
         case .motionManager:
             motionManager.stopDeviceMotionUpdates()
-            motionQueue.waitUntilAllOperationsAreFinished()
+            // Wait for samples already queued to be written, without blocking the caller's thread.
+            await withCheckedContinuation { continuation in
+                motionQueue.addBarrierBlock { continuation.resume() }
+            }
         }
 
         accelWriter?.close()
@@ -135,12 +142,14 @@ final class SensorRecorder: @unchecked Sendable {
         )
     }
 
-    private static func write(_ motion: CMDeviceMotion, to writer: CSVWriter, bootEpoch: TimeInterval) {
+    private static func write(_ motion: CMDeviceMotion, to writer: CSVWriter, bootEpoch: TimeInterval,
+                              onMotion: (@Sendable (MotionSample) -> Void)?) {
         let ua = motion.userAcceleration
         let g = motion.gravity
         let r = motion.rotationRate
         let q = motion.attitude.quaternion
-        writer.appendRow(time: bootEpoch + motion.timestamp,
-                         [ua.x, ua.y, ua.z, g.x, g.y, g.z, r.x, r.y, r.z, q.w, q.x, q.y, q.z])
+        let t = bootEpoch + motion.timestamp
+        writer.appendRow(time: t, [ua.x, ua.y, ua.z, g.x, g.y, g.z, r.x, r.y, r.z, q.w, q.x, q.y, q.z])
+        onMotion?(MotionSample(t: t, rotation: SIMD3(r.x, r.y, r.z), gravity: SIMD3(g.x, g.y, g.z)))
     }
 }
