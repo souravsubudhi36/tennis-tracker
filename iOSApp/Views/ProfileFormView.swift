@@ -12,6 +12,23 @@ struct ProfileFormView: View {
 
     var body: some View {
         Form {
+            if isOnboarding {
+                Section {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Image(systemName: "tennisball.fill")
+                            .font(.system(.largeTitle))
+                            .foregroundStyle(Theme.tint)
+                            .accessibilityHidden(true)
+                        Text("Let's set up your game")
+                            .font(.system(.title, weight: .heavy).width(.condensed))
+                        Text("Two quick questions so your watch can tell forehands from backhands.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 8)
+                }
+            }
+
             Section {
                 Picker("Forehand hand", selection: $playingHand) {
                     ForEach(Hand.allCases) { Text($0.label).tag($0) }
@@ -58,7 +75,7 @@ struct ProfileFormView: View {
                 }
             }
         }
-        .navigationTitle(isOnboarding ? "Your game" : "Profile")
+        .navigationTitle(isOnboarding ? "Welcome" : "Profile")
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button(isOnboarding ? "Continue" : "Save") {
