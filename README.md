@@ -2,6 +2,10 @@
 
 Strava for tennis: start a session on your Apple Watch, and we count your forehands, backhands and serves from your wrist movement.
 
+[![TennisTracker in 35 seconds: filming your session vs. knowing your numbers](docs/media/tennistracker.gif)](docs/media/tennistracker.mp4)
+
+*35-second overview ([MP4](docs/media/tennistracker.mp4)). The numbers shown come from a synthetic sample session.*
+
 **Phase 1: record and collect data.** The watch records motion at high rate during a tennis workout and sends it to the iPhone, where you can export it.
 
 **Phase 2 (in progress): count strokes.** The watch shows a live forehand / backhand / serve count during play, and the iPhone counts the strokes in each session from the full recording. Detection is rule-based for now and needs tuning against real sessions with video.
@@ -14,6 +18,7 @@ Strava for tennis: start a session on your Apple Watch, and we count your foreha
 | `WatchApp/` | Tennis workout (HealthKit), sensor recording to CSV, sends sessions to the phone |
 | `iOSApp/` | Sign-up questions, session list and details with a heart rate chart, file export |
 | `tools/plot_session.py` | Plots a recorded session so you can see the swings |
+| `video/` | Source of the overview video above, a [HyperFrames](https://hyperframes.heygen.com) project (`SPEC.md` is the brief) |
 
 ### How it works
 

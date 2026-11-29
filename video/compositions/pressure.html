@@ -1,0 +1,209 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #1d4f8f;
+      color: #fff;
+      font-family: "Inter", sans-serif;
+    }
+    #p-court {
+      position: absolute;
+      inset: 0;
+    }
+    #p-title {
+      position: absolute;
+      left: 96px;
+      top: 96px;
+      font: 700 92px/1.05 "Oswald", sans-serif;
+      letter-spacing: -0.01em;
+    }
+    #p-title .w { display: inline-block; margin-right: 0.22em; }
+    #p-title .hi { color: #ddf84a; }
+    /* Chart, flags and callout move together when the rows come in. */
+    #p-chartwrap {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      transform-origin: 160px 560px;
+    }
+    #p-chart {
+      position: absolute;
+      left: 160px;
+      top: 330px;
+      width: 1600px;
+      height: 460px;
+      overflow: visible;
+    }
+    .p-flag {
+      position: absolute;
+      left: 0;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    /* 46 px so the labels stay above the 28 px floor when the chart shrinks to 62%. */
+    .p-flag b {
+      font: 700 46px/1 "Oswald", sans-serif;
+      color: #0a1a2e;
+      background: #ddf84a;
+      border-radius: 20px;
+      padding: 4px 14px 6px;
+    }
+    .p-flag i {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #ddf84a;
+      box-shadow: 0 0 0 3px #0a2240;
+      margin-bottom: -11px;
+    }
+    #p-avg {
+      position: absolute;
+      font: 400 46px/1 "Inter", sans-serif;
+      color: rgba(255, 255, 255, 0.82);
+    }
+    /* Right of the set-point spike, above the line. */
+    #p-callout {
+      position: absolute;
+      left: 1190px;
+      top: 236px;
+    }
+    #p-callout-num {
+      font: 700 96px/1 "Oswald", sans-serif;
+      color: #ddf84a;
+    }
+    #p-callout-text {
+      margin-top: 8px;
+      font: 400 36px/1.3 "Inter", sans-serif;
+      color: rgba(255, 255, 255, 0.9);
+    }
+    #p-rows {
+      position: absolute;
+      left: 1090px;
+      top: 360px;
+      width: 760px;
+      height: 391px;
+      border-radius: 30px;
+      overflow: hidden;
+      box-shadow: 0 40px 90px rgba(5, 12, 25, 0.45);
+    }
+    #p-rows img {
+      width: 760px;
+      height: 391px;
+      display: block;
+    }
+    #p-rows-label {
+      position: absolute;
+      left: 1092px;
+      top: 776px;
+      font: 400 34px/1.3 "Inter", sans-serif;
+      color: rgba(255, 255, 255, 0.82);
+    }
+  </style>
+  <div id="root" data-composition-id="pressure" data-width="1920" data-height="1080">
+    <svg id="p-court" viewBox="0 0 1920 1080">
+      <g fill="none" stroke="#fff" stroke-opacity="0.22" stroke-width="6">
+        <path d="M 230 120 L 1690 120 L 1690 960 L 230 960 Z" />
+        <path d="M 230 225 L 1690 225 M 230 855 L 1690 855" />
+        <path d="M 960 120 L 960 960" />
+        <path d="M 560 225 L 560 855 M 1360 225 L 1360 855 M 560 540 L 1360 540" />
+      </g>
+    </svg>
+    <div id="p-title"><span class="w">Break</span><span class="w">point.</span><span class="w">How</span><span class="w">do</span><span class="w">you</span><span class="w hi">react?</span></div>
+
+    <div id="p-chartwrap">
+      <svg id="p-chart" viewBox="0 0 1600 460">
+        <line id="p-avgline" x1="0" x2="1600" y1="0" y2="0" stroke="#fff" stroke-opacity="0.55" stroke-width="3" stroke-dasharray="12 10" />
+        <path id="p-fill" fill="url(#p-grad)" opacity="0.9" />
+        <path id="p-line" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" pathLength="1" />
+        <defs>
+          <linearGradient id="p-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fff" stop-opacity="0.28" />
+            <stop offset="1" stop-color="#fff" stop-opacity="0" />
+          </linearGradient>
+          <clipPath id="p-reveal"><rect id="p-reveal-rect" x="0" y="-60" width="0" height="560" /></clipPath>
+        </defs>
+      </svg>
+      <div id="p-avg">avg 141 bpm</div>
+      <div class="p-flag" id="p-bp"><b>BP</b><i></i></div>
+      <div class="p-flag" id="p-sp"><b>SP</b><i></i></div>
+      <div class="p-flag" id="p-mp"><b>MP</b><i></i></div>
+      <div id="p-callout">
+        <div id="p-callout-num">+26 bpm</div>
+        <div id="p-callout-text">on set point</div>
+      </div>
+    </div>
+
+    <div id="p-rows"><img src="assets/screens/bigpoint-rows.png" alt="" /></div>
+    <div id="p-rows-label">The same points in the app</div>
+  </div>
+  <script>
+    (function () {
+      // Heart rate of the 12-minute sample session (the curve its heart_rate.csv was made from),
+      // one reading every 5 s. Big points at 5:00, 7:00 and 10:50, as in the app.
+      const minutes = 12;
+      const bpm = (m) => 100 + 45 * Math.min(1, m / 3) + 10 * Math.sin(m) + (m > 6.5 && m < 7.5 ? 15 : 0);
+      const W = 1600, H = 460, low = 90, high = 180;
+      const X = (m) => (m / minutes) * W;
+      const Y = (v) => H - ((v - low) / (high - low)) * H;
+      let d = "";
+      for (let s = 0; s <= minutes * 60; s += 5) {
+        const m = s / 60;
+        d += (s === 0 ? "M " : " L ") + X(m).toFixed(1) + " " + Y(bpm(m)).toFixed(1);
+      }
+      document.querySelector("#p-line").setAttribute("d", d);
+      document.querySelector("#p-fill").setAttribute("d", d + ` L ${W} ${H} L 0 ${H} Z`);
+      document.querySelector("#p-fill").setAttribute("clip-path", "url(#p-reveal)");
+      const avgY = Y(141);
+      document.querySelector("#p-avgline").setAttribute("y1", avgY);
+      document.querySelector("#p-avgline").setAttribute("y2", avgY);
+      // Above the dashed line at the left, where the warm-up curve is still below it.
+      gsap.set("#p-avg", { left: 160 + 12, top: 330 + avgY - 62 });
+      const points = { "#p-bp": 5, "#p-sp": 7, "#p-mp": 10 + 50 / 60 };
+      for (const [sel, m] of Object.entries(points)) {
+        // Centred over the point with the dot on the line (GSAP owns this element's transform).
+        gsap.set(sel, { left: 160 + X(m), top: 330 + Y(bpm(m)), xPercent: -50, yPercent: -100 });
+      }
+
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#p-title .w", { opacity: 0, filter: "blur(6px)" },
+        { opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.07, ease: "power2.out" }, 0.1);
+
+      // The line draws left to right in 2.2 s; each flag lands as the line reaches it.
+      const drawStart = 0.6, drawDur = 2.2;
+      tl.fromTo("#p-line", { strokeDasharray: 1, strokeDashoffset: 1 },
+        { strokeDashoffset: 0, duration: drawDur, ease: "none" }, drawStart);
+      tl.fromTo("#p-reveal-rect", { attr: { width: 0 } },
+        { attr: { width: W }, duration: drawDur, ease: "none" }, drawStart);
+      tl.fromTo(["#p-avgline", "#p-avg"], { opacity: 0 }, { opacity: 1, duration: 0.3 }, drawStart);
+      for (const [sel, m] of Object.entries(points)) {
+        const at = drawStart + drawDur * (m / minutes);
+        tl.fromTo(sel, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.35, ease: "expo.out" }, at);
+      }
+      tl.fromTo("#p-callout", { opacity: 0, filter: "blur(8px)" },
+        { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out" }, drawStart + drawDur * (7 / minutes) + 0.25);
+
+      // The chart moves left and the app's own big-point rows come in beside it.
+      tl.to("#p-callout", { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power3.in" }, 3.55);
+      tl.fromTo("#p-chartwrap", { scale: 1, x: 0 },
+        { scale: 0.62, x: -100, duration: 0.6, ease: "power2.inOut" }, 3.6);
+      tl.fromTo("#p-rows", { opacity: 0, x: 120, filter: "blur(12px)" },
+        { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.55, ease: "expo.out" }, 3.85);
+      tl.fromTo("#p-rows-label", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 4.3);
+
+      // Out: the chart gathers toward the centre as the card arrives in the next scene.
+      tl.to(["#p-rows", "#p-rows-label", "#p-title"], {
+        opacity: 0, filter: "blur(8px)", duration: 0.22, ease: "power3.in",
+      }, 6.1);
+      tl.to("#p-chartwrap", { opacity: 0, scale: 0.3, x: 500, duration: 0.36, ease: "power3.in" }, 6.14);
+
+      window.__timelines["pressure"] = tl;
+    })();
+  </script>
+</template>

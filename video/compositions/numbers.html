@@ -1,0 +1,117 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #1d4f8f;
+      color: #fff;
+      font-family: "Inter", sans-serif;
+    }
+    #n-court {
+      position: absolute;
+      inset: 0;
+    }
+    /* Portrait iPhone, graphite, 9 px bezel; the screen is the real app screenshot. */
+    #n-phone {
+      position: absolute;
+      left: 230px;
+      top: 61px;
+      width: 452px;
+      height: 960px;
+      border-radius: 56px;
+      padding: 9px;
+      background: linear-gradient(145deg, #343740, #1b1d22 42%, #111318);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 40px 90px rgba(5, 12, 25, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    }
+    #n-screen {
+      width: 432px;
+      height: 940px;
+      border-radius: 47px;
+      overflow: hidden;
+      background: #000;
+    }
+    #n-screen img {
+      width: 432px;
+      height: 940px;
+      display: block;
+    }
+    /* The real stroke tiles, lifted out of the screen. Laid out at their final size and place;
+       the timeline starts them exactly over their spot in the phone. */
+    #n-tiles {
+      position: absolute;
+      left: 800px;
+      top: 392px;
+      width: 1000px;
+      height: 337px;
+      border-radius: 34px;
+      overflow: hidden;
+      box-shadow: 0 40px 90px rgba(5, 12, 25, 0.45);
+      transform-origin: 0 0;
+    }
+    #n-tiles img {
+      width: 1000px;
+      height: 337px;
+      display: block;
+    }
+    #n-title {
+      position: absolute;
+      left: 800px;
+      top: 208px;
+      font: 700 92px/1.05 "Oswald", sans-serif;
+      letter-spacing: -0.01em;
+    }
+    #n-title .w { display: inline-block; margin-right: 0.22em; }
+    #n-title .hi { color: #ddf84a; }
+    #n-sub {
+      position: absolute;
+      left: 802px;
+      top: 770px;
+      font: 400 36px/1.3 "Inter", sans-serif;
+      color: rgba(255, 255, 255, 0.82);
+    }
+  </style>
+  <div id="root" data-composition-id="numbers" data-width="1920" data-height="1080">
+    <svg id="n-court" viewBox="0 0 1920 1080">
+      <g fill="none" stroke="#fff" stroke-opacity="0.22" stroke-width="6">
+        <path d="M 230 120 L 1690 120 L 1690 960 L 230 960 Z" />
+        <path d="M 230 225 L 1690 225 M 230 855 L 1690 855" />
+        <path d="M 960 120 L 960 960" />
+        <path d="M 560 225 L 560 855 M 1360 225 L 1360 855 M 560 540 L 1360 540" />
+      </g>
+    </svg>
+    <div id="n-phone">
+      <div id="n-screen"><img id="n-shot" src="assets/screens/session-summary.png" alt="" /></div>
+    </div>
+    <div id="n-title"><span class="w hi">Numbers,</span><span class="w">not</span><span class="w">guesses</span></div>
+    <div id="n-tiles"><img src="assets/screens/stroke-tiles.png" alt="" /></div>
+    <div id="n-sub">Sample session, 12 minutes</div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      tl.fromTo("#n-phone", { x: 900, filter: "blur(18px)" },
+        { x: 0, filter: "blur(0px)", duration: 0.45, ease: "expo.out" }, 0);
+      tl.fromTo("#n-title .w", { opacity: 0, filter: "blur(6px)" },
+        { opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.07, ease: "power2.out" }, 0.55);
+
+      // The tiles start over their own spot in the phone (x 254, y 725, 404 px wide) and lift out.
+      const inPhone = { x: 254 - 800, y: 725 - 392, scale: 404 / 1000 };
+      tl.fromTo("#n-tiles", { x: inPhone.x, y: inPhone.y, scale: inPhone.scale, opacity: 0 },
+        { opacity: 1, duration: 0.01 }, 1.35);
+      tl.fromTo("#n-tiles", { x: inPhone.x, y: inPhone.y, scale: inPhone.scale },
+        { x: 0, y: 0, scale: 1, duration: 0.65, ease: "power2.inOut", immediateRender: false }, 1.4);
+      tl.fromTo("#n-sub", { opacity: 0, filter: "blur(8px)" },
+        { opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power2.out" }, 2.1);
+
+      // Out: blur swap on the same ground.
+      tl.to(["#n-phone", "#n-title", "#n-tiles", "#n-sub"], {
+        opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power3.in",
+      }, 4.9);
+
+      window.__timelines["numbers"] = tl;
+    })();
+  </script>
+</template>
