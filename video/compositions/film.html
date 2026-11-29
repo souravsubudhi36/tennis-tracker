@@ -1,0 +1,226 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #20372a;
+      font-family: "Inter", sans-serif;
+      color: #fff;
+    }
+    /* Chain-link fence the phone is propped on: 2 px lines at 9% white, 46 px diamonds. */
+    #f-fence {
+      position: absolute;
+      inset: 0;
+      background:
+        repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.09) 0 2px, transparent 2px 46px),
+        repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.09) 0 2px, transparent 2px 46px);
+    }
+    /* Landscape phone, graphite, 9 px bezel, 46 px radius. */
+    #f-phone {
+      position: absolute;
+      left: 96px;
+      top: 96px;
+      width: 1100px;
+      height: 520px;
+      border-radius: 46px;
+      padding: 9px;
+      background: linear-gradient(145deg, #343740, #1b1d22 42%, #111318);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 40px 90px rgba(5, 12, 25, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    }
+    #f-screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 37px;
+      overflow: hidden;
+      background: #b5543a;
+    }
+    #f-court {
+      position: absolute;
+      inset: 0;
+    }
+    #f-ball {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 22px;
+      height: 22px;
+      margin: -11px 0 0 -11px;
+      border-radius: 50%;
+      background: #ddf84a;
+      box-shadow: 0 6px 10px rgba(0, 0, 0, 0.35);
+    }
+    #f-rec {
+      position: absolute;
+      left: 40px;
+      top: 30px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font: 700 28px "Inter", sans-serif;
+      letter-spacing: 0.04em;
+      padding: 6px 16px 6px 12px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.45);
+    }
+    #f-recdot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ff3b30;
+    }
+    #f-scrubber {
+      position: absolute;
+      left: 40px;
+      right: 40px;
+      bottom: 28px;
+      height: 64px;
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.5);
+    }
+    .f-thumb {
+      flex: 1;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #c4644a, #a14a32);
+      position: relative;
+    }
+    .f-thumb::after {
+      content: "";
+      position: absolute;
+      left: 18%;
+      right: 18%;
+      top: 45%;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.7);
+    }
+    #f-playhead {
+      position: absolute;
+      top: -10px;
+      bottom: -10px;
+      left: 0;
+      width: 6px;
+      margin-left: -3px;
+      border-radius: 3px;
+      background: #fff;
+      box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35);
+    }
+    /* The REC dot that floods the frame at the hand-off. Sits over the real dot. */
+    #f-flood {
+      position: absolute;
+      left: 168px;
+      top: 159px;
+      width: 20px;
+      height: 20px;
+      margin: -10px 0 0 -10px;
+      border-radius: 50%;
+      background: #ff3b30;
+      opacity: 0;
+    }
+    .f-title {
+      position: absolute;
+      left: 96px;
+      top: 700px;
+      font: 700 92px/1.05 "Oswald", sans-serif;
+      letter-spacing: -0.01em;
+      opacity: 0;
+    }
+    .f-title .w {
+      display: inline-block;
+      margin-right: 0.22em;
+    }
+    .f-title .hi {
+      color: #ddf84a;
+    }
+  </style>
+  <div id="root" data-composition-id="film" data-width="1920" data-height="1080">
+    <div id="f-fence"></div>
+    <div id="f-phone">
+      <div id="f-screen">
+        <svg id="f-court" viewBox="0 0 1082 502" preserveAspectRatio="none">
+          <!-- A clay court seen from behind the baseline, drawn: there is no real footage. -->
+          <g fill="none" stroke="#fff" stroke-width="4" stroke-opacity="0.9">
+            <path d="M 150 470 L 932 470 L 760 90 L 322 90 Z" />
+            <path d="M 248 470 L 372 90 M 834 470 L 710 90" />
+            <path d="M 300 330 L 782 330 M 541 330 L 541 160 M 352 160 L 730 160" />
+          </g>
+          <path d="M 240 126 L 842 126" stroke="#fff" stroke-width="10" stroke-opacity="0.55" />
+        </svg>
+        <div id="f-ball"></div>
+        <div id="f-rec"><div id="f-recdot"></div><span id="f-time">00:42:17</span></div>
+        <div id="f-scrubber">
+          <div class="f-thumb"></div><div class="f-thumb"></div><div class="f-thumb"></div>
+          <div class="f-thumb"></div><div class="f-thumb"></div><div class="f-thumb"></div>
+          <div class="f-thumb"></div><div class="f-thumb"></div><div class="f-thumb"></div>
+          <div class="f-thumb"></div>
+          <div id="f-playhead"></div>
+        </div>
+      </div>
+    </div>
+    <div id="f-flood"></div>
+
+    <div id="f-t1" class="f-title"><span class="w">You</span><span class="w">film</span><span class="w">your</span><span class="w">hitting</span><span class="w">session</span></div>
+    <div id="f-t2" class="f-title"><span class="w">Was</span><span class="w">that</span><span class="w">forehand</span><span class="w">better?</span></div>
+    <div id="f-t3" class="f-title"><span class="w">Looks</span><span class="w">better.</span><span class="w">But</span><span class="w">by</span><span class="w hi">how</span><span class="w hi">much?</span></div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      // Scrubbing back and forth through the video: the playhead and the ball move together.
+      const scrubWidth = 1082 - 80 - 8;
+      const state = { p: 0.64 };
+      const draw = () => {
+        const p = state.p;
+        gsap.set("#f-playhead", { x: 4 + p * scrubWidth });
+        // The ball crosses the court and back as the video plays; scrubbing replays it.
+        const phase = (p * 5) % 1;
+        const across = phase < 0.5 ? phase * 2 : 2 - phase * 2;
+        const x = 330 + across * 420;
+        const y = 400 - Math.sin(across * Math.PI) * 230 - across * 120;
+        gsap.set("#f-ball", { x, y, scale: 1 - across * 0.35 });
+        const seconds = 42 * 60 + Math.round(p * 120);
+        document.querySelector("#f-time").textContent =
+          "00:" + String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0");
+      };
+      const scrubTo = (p, at, dur, ease) =>
+        tl.to(state, { p, duration: dur, ease, onUpdate: draw }, at);
+      tl.set(state, { p: 0.64, onUpdate: draw }, 0);
+      tl.call(draw, null, 0);
+      scrubTo(0.34, 0.5, 0.7, "power2.inOut");
+      scrubTo(0.5, 1.3, 1.0, "none");
+      scrubTo(0.31, 2.4, 0.5, "power2.inOut");
+      scrubTo(0.42, 3.0, 0.8, "none");
+      scrubTo(0.29, 3.9, 0.45, "power2.inOut");
+      scrubTo(0.36, 4.45, 0.4, "power2.inOut");
+      scrubTo(0.3, 4.95, 0.35, "power2.inOut");
+      scrubTo(0.4, 5.4, 0.9, "none");
+
+      // Titles: per word, blur to sharp, then held still; each leaves with a short blur-out.
+      const enter = (sel, at) =>
+        tl.fromTo(sel, { opacity: 1 }, { opacity: 1, duration: 0.01 }, at)
+          .fromTo(sel + " .w", { opacity: 0, filter: "blur(6px)" },
+            { opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.07, ease: "power2.out" }, at);
+      const leave = (sel, at) =>
+        tl.to(sel, { opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power3.in" }, at);
+      // Frame 0 is the thumbnail: the first line is already on screen.
+      tl.fromTo("#f-t1", { opacity: 1 }, { opacity: 1, duration: 0.01 }, 0);
+      leave("#f-t1", 2.3);
+      enter("#f-t2", 2.55); leave("#f-t2", 4.55);
+      enter("#f-t3", 4.8);
+      leave("#f-t3", 6.25);
+
+      // Hand-off: the REC dot grows past the frame and turns tennis-ball yellow.
+      // One fromTo sets the resting state; the growth continues from it.
+      tl.fromTo("#f-flood", { opacity: 0, scale: 1, backgroundColor: "#ff3b30" },
+        { opacity: 1, duration: 0.05 }, 6.3);
+      tl.to("#f-flood", { scale: 260, backgroundColor: "#ddf84a", duration: 0.65, ease: "power2.inOut" }, 6.33);
+
+      window.__timelines["film"] = tl;
+    })();
+  </script>
+</template>

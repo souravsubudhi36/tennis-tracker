@@ -1,0 +1,8 @@
+# HyperFrames working files: previews, snapshots, history and local renders.
+.hyperframes/
+.thumbnails/
+.media/
+renders/
+node_modules/
+# The wrist photo used as layout reference for the watch scene; personal, not part of the render.
+assets/screens/watch-photo.png
